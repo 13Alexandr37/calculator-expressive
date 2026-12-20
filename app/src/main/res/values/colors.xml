@@ -1,4 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#1B1B1F</color>
-    <color name="bg">#0F0F11</color>
+    <!-- Neutral Pixel surfaces (light) -->
+    <color name="surface">#F8F9FC</color>
+    <color name="on_surface">#1A1C1E</color>
+    <color name="surface_container">#EEF0F4</color>
+    <color name="surface_container_high">#E3E6EB</color>
+    <color name="surface_variant">#E1E2E8</color>
+    <color name="on_surface_variant">#44474E</color>
+    <color name="outline">#74777F</color>
+
+    <!-- Accents: light -->
+    <color name="a_blue">#0B57D0</color>
+    <color name="a_blue_on">#FFFFFF</color>
+    <color name="a_blue_c">#D3E3FD</color>
+    <color name="a_blue_on_c">#041E49</color>
+
+    <color name="a_orange">#C25E00</color>
+    <color name="a_orange_on">#FFFFFF</color>
+    <color name="a_orange_c">#FFDCC2</color>
+    <color name="a_orange_on_c">#2E1500</color>
+
+    <color name="a_green">#1B6E3C</color>
+    <color name="a_green_on">#FFFFFF</color>
+    <color name="a_green_c">#C4EED0</color>
+    <color name="a_green_on_c">#072711</color>
+
+    <color name="a_purple">#6A4BA3</color>
+    <color name="a_purple_on">#FFFFFF</color>
+    <color name="a_purple_c">#EADDFF</color>
+    <color name="a_purple_on_c">#21005D</color>
+
+    <color name="a_pink">#B3165C</color>
+    <color name="a_pink_on">#FFFFFF</color>
+    <color name="a_pink_c">#FFD9E2</color>
+    <color name="a_pink_on_c">#3E001D</color>
+
+    <color name="a_red">#B3261E</color>
+    <color name="a_red_on">#FFFFFF</color>
+    <color name="a_red_c">#F9DEDC</color>
+    <color name="a_red_on_c">#410E0B</color>
+
+    <color name="a_yellow">#7A5900</color>
+    <color name="a_yellow_on">#FFFFFF</color>
+    <color name="a_yellow_c">#FFE08A</color>
+    <color name="a_yellow_on_c">#261A00</color>
+
+    <color name="a_mono">#44474E</color>
+    <color name="a_mono_on">#FFFFFF</color>
+    <color name="a_mono_c">#E1E2E8</color>
+    <color name="a_mono_on_c">#1A1C1E</color>
 </resources>

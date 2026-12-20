@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <style name="Theme.PixelCalc" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/surface</item>
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorOnSurface">@color/on_surface</item>
+        <item name="colorSurfaceContainer">@color/surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/surface_container_high</item>
+        <item name="colorSurfaceVariant">@color/surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/on_surface_variant</item>
+        <item name="colorOutline">@color/outline</item>
+
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:enforceStatusBarContrast" tools:targetApi="29">false</item>
+        <item name="android:enforceNavigationBarContrast" tools:targetApi="29">false</item>
+    </style>
+
+    <!-- Accent overlays -->
+    <style name="ThemeOverlay.PixelCalc.Blue" parent="">
+        <item name="colorPrimary">@color/a_blue</item>
+        <item name="colorOnPrimary">@color/a_blue_on</item>
+        <item name="colorPrimaryContainer">@color/a_blue_c</item>
+        <item name="colorOnPrimaryContainer">@color/a_blue_on_c</item>
+        <item name="colorSecondaryContainer">@color/a_blue_c</item>
+        <item name="colorOnSecondaryContainer">@color/a_blue_on_c</item>
+    </style>
+
+    <style name="ThemeOverlay.PixelCalc.Orange" parent="">
+        <item name="colorPrimary">@color/a_orange</item>
+        <item name="colorOnPrimary">@color/a_orange_on</item>
+        <item name="colorPrimaryContainer">@color/a_orange_c</item>
+        <item name="colorOnPrimaryContainer">@color/a_orange_on_c</item>
+        <item name="colorSecondaryContainer">@color/a_orange_c</item>
+        <item name="colorOnSecondaryContainer">@color/a_orange_on_c</item>
+    </style>
+
+    <style name="ThemeOverlay.PixelCalc.Green" parent="">
+        <item name="colorPrimary">@color/a_green</item>
+        <item name="colorOnPrimary">@color/a_green_on</item>
+        <item name="colorPrimaryContainer">@color/a_green_c</item>
+        <item name="colorOnPrimaryContainer">@color/a_green_on_c</item>
+        <item name="colorSecondaryContainer">@color/a_green_c</item>
+        <item name="colorOnSecondaryContainer">@color/a_green_on_c</item>
+    </style>
+
+    <style name="ThemeOverlay.PixelCalc.Purple" parent="">
+        <item name="colorPrimary">@color/a_purple</item>
+        <item name="colorOnPrimary">@color/a_purple_on</item>
+        <item name="colorPrimaryContainer">@color/a_purple_c</item>
+        <item name="colorOnPrimaryContainer">@color/a_purple_on_c</item>
+        <item name="colorSecondaryContainer">@color/a_purple_c</item>
+        <item name="colorOnSecondaryContainer">@color/a_purple_on_c</item>
+    </style>
+
+    <style name="ThemeOverlay.PixelCalc.Pink" parent="">
+        <item name="colorPrimary">@color/a_pink</item>
+        <item name="colorOnPrimary">@color/a_pink_on</item>
+        <item name="colorPrimaryContainer">@color/a_pink_c</item>
+        <item name="colorOnPrimaryContainer">@color/a_pink_on_c</item>
+        <item name="colorSecondaryContainer">@color/a_pink_c</item>
+        <item name="colorOnSecondaryContainer">@color/a_pink_on_c</item>
+    </style>
+
+    <style name="ThemeOverlay.PixelCalc.Red" parent="">
+        <item name="colorPrimary">@color/a_red</item>
+        <item name="colorOnPrimary">@color/a_red_on</item>
+        <item name="colorPrimaryContainer">@color/a_red_c</item>
+        <item name="colorOnPrimaryContainer">@color/a_red_on_c</item>
+        <item name="colorSecondaryContainer">@color/a_red_c</item>
+        <item name="colorOnSecondaryContainer">@color/a_red_on_c</item>
+    </style>
+
+    <style name="ThemeOverlay.PixelCalc.Yellow" parent="">
+        <item name="colorPrimary">@color/a_yellow</item>
+        <item name="colorOnPrimary">@color/a_yellow_on</item>
+        <item name="colorPrimaryContainer">@color/a_yellow_c</item>
+        <item name="colorOnPrimaryContainer">@color/a_yellow_on_c</item>
+        <item name="colorSecondaryContainer">@color/a_yellow_c</item>
+        <item name="colorOnSecondaryContainer">@color/a_yellow_on_c</item>
+    </style>
+
+    <style name="ThemeOverlay.PixelCalc.Mono" parent="">
+        <item name="colorPrimary">@color/a_mono</item>
+        <item name="colorOnPrimary">@color/a_mono_on</item>
+        <item name="colorPrimaryContainer">@color/a_mono_c</item>
+        <item name="colorOnPrimaryContainer">@color/a_mono_on_c</item>
+        <item name="colorSecondaryContainer">@color/a_mono_c</item>
+        <item name="colorOnSecondaryContainer">@color/a_mono_on_c</item>
+    </style>
+
+    <style name="ShapeAppearance.PixelCalc.Key" parent="ShapeAppearance.Material3.Corner.Full" />
+
+    <style name="Widget.PixelCalc.Sheet" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="backgroundTint">@color/surface_container</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Material3.Corner.ExtraLarge</item>
+    </style>
+</resources>

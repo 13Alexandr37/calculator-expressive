@@ -1,31 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Background rounded square -->
+
+    <!-- Glassy calculator body -->
     <path
-        android:fillColor="#263245"
-        android:pathData="M34,30 L74,30 A6,6 0 0 1 80,36 L80,72 A6,6 0 0 1 74,78 L34,78 A6,6 0 0 1 28,72 L28,36 A6,6 0 0 1 34,30 Z"/>
-    <!-- Display area -->
+        android:fillColor="#E6FFFFFF"
+        android:strokeColor="#66FFFFFF"
+        android:strokeWidth="1.2"
+        android:pathData="M36,28 h36 a10,10 0 0 1 10,10 v32 a10,10 0 0 1 -10,10 h-36 a10,10 0 0 1 -10,-10 v-32 a10,10 0 0 1 10,-10 z" />
+
+    <!-- Display -->
     <path
-        android:fillColor="#A8C7FA"
-        android:fillAlpha="0.18"
-        android:pathData="M34,36 L74,36 A2,2 0 0 1 76,38 L76,48 A2,2 0 0 1 74,50 L34,50 A2,2 0 0 1 32,48 L32,38 A2,2 0 0 1 34,36 Z"/>
-    <!-- Buttons row 1 -->
-    <path android:fillColor="#A8C7FA" android:pathData="M36,55 h6 a1.5,1.5 0 0 1 1.5,1.5 v0 a1.5,1.5 0 0 1 -1.5,1.5 h-6 a1.5,1.5 0 0 1 -1.5,-1.5 v0 a1.5,1.5 0 0 1 1.5,-1.5 z"/>
-    <path android:fillColor="#A8C7FA" android:pathData="M51,55 h6 a1.5,1.5 0 0 1 1.5,1.5 v0 a1.5,1.5 0 0 1 -1.5,1.5 h-6 a1.5,1.5 0 0 1 -1.5,-1.5 v0 a1.5,1.5 0 0 1 1.5,-1.5 z"/>
-    <path android:fillColor="#A8C7FA" android:pathData="M66,55 h6 a1.5,1.5 0 0 1 1.5,1.5 v0 a1.5,1.5 0 0 1 -1.5,1.5 h-6 a1.5,1.5 0 0 1 -1.5,-1.5 v0 a1.5,1.5 0 0 1 1.5,-1.5 z"/>
-    <!-- Buttons row 2 -->
-    <path android:fillColor="#A8C7FA" android:pathData="M36,62 h6 a1.5,1.5 0 0 1 1.5,1.5 v0 a1.5,1.5 0 0 1 -1.5,1.5 h-6 a1.5,1.5 0 0 1 -1.5,-1.5 v0 a1.5,1.5 0 0 1 1.5,-1.5 z"/>
-    <path android:fillColor="#A8C7FA" android:pathData="M51,62 h6 a1.5,1.5 0 0 1 1.5,1.5 v0 a1.5,1.5 0 0 1 -1.5,1.5 h-6 a1.5,1.5 0 0 1 -1.5,-1.5 v0 a1.5,1.5 0 0 1 1.5,-1.5 z"/>
-    <!-- Accent equals button -->
-    <path android:fillColor="#A8C7FA" android:pathData="M66,62 h6 a1.5,1.5 0 0 1 1.5,1.5 v0 a1.5,1.5 0 0 1 -1.5,1.5 h-6 a1.5,1.5 0 0 1 -1.5,-1.5 v0 a1.5,1.5 0 0 1 1.5,-1.5 z"/>
-    <!-- Buttons row 3 -->
-    <path android:fillColor="#A8C7FA" android:pathData="M36,69 h6 a1.5,1.5 0 0 1 1.5,1.5 v0 a1.5,1.5 0 0 1 -1.5,1.5 h-6 a1.5,1.5 0 0 1 -1.5,-1.5 v0 a1.5,1.5 0 0 1 1.5,-1.5 z"/>
-    <path android:fillColor="#A8C7FA" android:pathData="M51,69 h6 a1.5,1.5 0 0 1 1.5,1.5 v0 a1.5,1.5 0 0 1 -1.5,1.5 h-6 a1.5,1.5 0 0 1 -1.5,-1.5 v0 a1.5,1.5 0 0 1 1.5,-1.5 z"/>
-    <path android:fillColor="#A8C7FA" android:pathData="M66,69 h6 a1.5,1.5 0 0 1 1.5,1.5 v0 a1.5,1.5 0 0 1 -1.5,1.5 h-6 a1.5,1.5 0 0 1 -1.5,-1.5 v0 a1.5,1.5 0 0 1 1.5,-1.5 z"/>
-    <!-- Display text lines -->
-    <path android:fillColor="#A8C7FA" android:fillAlpha="0.9" android:pathData="M58,41 h14 a1,1 0 0 1 0,2 h-14 a1,1 0 0 1 0,-2 z"/>
-    <path android:fillColor="#A8C7FA" android:fillAlpha="0.5" android:pathData="M62,45 h10 a0.8,0.8 0 0 1 0,1.6 h-10 a0.8,0.8 0 0 1 0,-1.6 z"/>
+        android:fillColor="#0B57D0"
+        android:pathData="M36,36 h36 a4,4 0 0 1 4,4 v6 a4,4 0 0 1 -4,4 h-36 a4,4 0 0 1 -4,-4 v-6 a4,4 0 0 1 4,-4 z" />
+
+    <!-- Keys -->
+    <path android:fillColor="#10131A" android:pathData="M35,57 a4.5,4.5 0 1,0 9,0 a4.5,4.5 0 1,0 -9,0" />
+    <path android:fillColor="#10131A" android:pathData="M46.5,57 a4.5,4.5 0 1,0 9,0 a4.5,4.5 0 1,0 -9,0" />
+    <path android:fillColor="#10131A" android:pathData="M58,57 a4.5,4.5 0 1,0 9,0 a4.5,4.5 0 1,0 -9,0" />
+    <path android:fillColor="#C25E00" android:pathData="M35,68 a4.5,4.5 0 1,0 9,0 a4.5,4.5 0 1,0 -9,0" />
+    <path android:fillColor="#10131A" android:pathData="M46.5,68 a4.5,4.5 0 1,0 9,0 a4.5,4.5 0 1,0 -9,0" />
+    <path android:fillColor="#0B57D0" android:pathData="M58,68 a4.5,4.5 0 1,0 9,0 a4.5,4.5 0 1,0 -9,0" />
 </vector>
