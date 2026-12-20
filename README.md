@@ -4,13 +4,11 @@
 
 > Open Source (MIT), Kotlin, Android 8.0+.
 
-## Демо
+## Скриншоты / Демо
 
-![Demo](screenshots/demo.gif)
-
-| Главное меню | Настройки |
-|---|---|
-| ![Main](screenshots/main.png) | ![Settings](screenshots/settings.png) |
+| Главное меню | Демо | Настройки |
+|---|---|---|
+| ![Main](screenshots/main.png) | ![Demo](screenshots/demo.gif) | ![Settings](screenshots/settings.png) |
 
 ## Возможности
 
