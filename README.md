@@ -6,7 +6,7 @@
 
 ## Демо
 
-https://github.com/13Alexandr37/calculator-expressive/raw/main/screenshots/demo.mp4
+![Demo](screenshots/demo.gif)
 
 | Главное меню | Настройки |
 |---|---|
