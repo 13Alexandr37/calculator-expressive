@@ -8,10 +8,6 @@
 
 ![Demo](screenshots/demo.gif)
 
-## Настройки
-
-![Settings](screenshots/settings.png)
-
 ## Возможности
 
 ### Калькулятор
