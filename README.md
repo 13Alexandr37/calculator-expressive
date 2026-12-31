@@ -1,86 +1,92 @@
-# Pixel Calculator (Expressive)
+<p align="center">
+  <img src="screenshots/hero.png" width="100%" alt="Pixel Calculator для Android. Стеклянные клавиши на фоне моста и светлая тема с сиреневым акцентом">
+</p>
 
-Нативный Android-калькулятор в стиле **Pixel / Material 3 Expressive** с эффектом **Liquid Glass** (жидкое стекло), научными функциями, кастомными шрифтами и гибкой персонализацией.
+<p align="center">
+  <b><a href="https://github.com/13Alexandr37/calculator-expressive/releases/download/v1.1.0/PixelCalculator-1.1.apk">Скачать APK 1.1</a></b>
+  &nbsp; · &nbsp; <a href="#сборка">Собрать 2.0</a>
+  &nbsp; · &nbsp; <a href="https://github.com/13Alexandr37/calculator-expressive/issues">Предложить идею</a>
+  &nbsp; · &nbsp; <a href="#авторы">Авторы</a>
+</p>
 
-> Open Source (MIT), Kotlin, Android 8.0+.
+**Pixel Calculator** помогает разделить счёт с друзьями, узнать цену со скидкой и решить задачу по тригонометрии. Работает на Android 8.0 и новее, без рекламы, аккаунта и подключения к интернету.
 
-## Демо
+> На скриншотах показана **версия 2.0**. Её исходники доступны в ветке `main`. Готовый APK в [разделе релизов](https://github.com/13Alexandr37/calculator-expressive/releases) пока относится к версии 1.1.
 
-![Demo](screenshots/demo.gif)
+## Оформление
 
-## Возможности
+<p align="center">
+  <a href="screenshots/glass.webp"><img src="screenshots/glass.webp" width="31%" alt="Жидкое стекло на фоне моста. Круглые клавиши преломляют изображение"></a>&nbsp;
+  <a href="screenshots/material.webp"><img src="screenshots/material.webp" width="31%" alt="Светлая тема без стекла с сиреневым акцентом"></a>&nbsp;
+  <a href="screenshots/dark.webp"><img src="screenshots/dark.webp" width="31%" alt="Тёмные волны и точечный шрифт Doto"></a>
+</p>
 
-### Калькулятор
-- Базовые операции: `+`, `−`, `×`, `÷`, скобки `()`, десятичная точка.
-- Утилиты: `%`, `+/−` (смена знака), `AC` (очистка), `⌫` (backspace).
-- Живой предпросмотр результата при вводе выражения.
-- Корректная обработка ошибок (деление на ноль, некорректное выражение) — показывается «Ошибка».
-- Выражение и результат сохраняются при повороте/пересоздании Activity.
+Цвета можно взять из системной палитры **Material You** на Android 12+ или выбрать один из восьми акцентов. Для цифр доступны семь шрифтов, для фона подойдёт и собственная фотография.
 
-### Научные функции (панель `ƒx`)
-- Тригонометрия (радианы): `sin`, `cos`, `tan`.
-- Логарифмы: `ln` (натуральный), `log` (десятичный).
-- Степени/корни: `√`, `x²`, `xʸ`.
-- Константы и прочее: `π`, `e`, `n!` (факториал), `1/x`.
-- Панель сворачивается/разворачивается кнопкой `ƒx`.
+В настройках **жидкого стекла** выберите «Воду», «Мороз» или «Линзу». Отдельно регулируются преломление, размытие и цветной край. Эффект можно отключить. На Android 13+ с аппаратным ускорением фон преломляется под клавишами, на старых устройствах используется упрощённый эффект.
 
-### Liquid Glass (жидкое стекло)
-- Реальный эффект жидкого стекла на кнопках (библиотека [QWEA0/Liquid-Glass-Android](https://github.com/QWEA0/Liquid-Glass-Android)).
-- 3 пресета: **Вода** (прозрачное), **Мороз** (матовое), **Линза** (сильное преломление/дисперсия).
-- Эффект можно полностью выключить (плоский Material 3 режим).
-- Стекло применяется к кнопкам/верхним пилюлям; дисплей результата остаётся чистым.
+## Что умеет версия 2.0
 
-### Персонализация
-- **Тема:** Системная / Светлая / Тёмная.
-- **Акценты:** blue, orange, green, purple, pink, red, yellow, mono.
-- **Dynamic Color (Material You):** на Android 12+.
-- **Обои:** Сплошной (под тему/акцент), Пятна, Градиент, Фото из галереи.
-- **Шрифты:** Системный, Doto, Orbitron, Pixelify, Space Grotesk, Space Mono, Rubik.
-- **Хаптика:** вибро-отклик на каждое нажатие (вкл/выкл).
+| Задача | Что нажать | Результат |
+| --- | --- | --- |
+| Разделить ужин на троих | ⇄ → Чаевые, счёт 2 400 ₽ и чаевые 10% | **880 ₽ с каждого** |
+| Проверить цену на распродаже | Ввести `1 680 − 15%` | **1 428 ₽** |
+| Перевести скорость | ⇄ → Единицы → Скорость, ввести 72 км/ч | **20 м/с** |
+| Найти синус 30° | ƒx → DEG → `sin(30)` | **0,5** |
 
-## Технологии
-- **Язык:** Kotlin
-- **UI:** XML + Material Components (Material 3 / Expressive)
-- **Min SDK:** 26 (Android 8.0) | **Target/Compile SDK:** 35
-- **Стекло:** [Liquid-Glass-Android v2.0.11](https://github.com/QWEA0/Liquid-Glass-Android)
-- **Сборка:** Gradle (Kotlin DSL), AGP 8.7.3
+<p align="center">
+  <a href="screenshots/tips.webp"><img src="screenshots/tips.webp" width="31%" alt="Чаевые и сумма на человека при разделе счёта на троих"></a>&nbsp;
+  <a href="screenshots/units.webp"><img src="screenshots/units.webp" width="31%" alt="Перевод скорости из километров в час в метры в секунду"></a>&nbsp;
+  <a href="screenshots/science.webp"><img src="screenshots/science.webp" width="31%" alt="Научная клавиатура в режиме градусов и синус 30 градусов"></a>
+</p>
 
-## Структура проекта
+- **Конвертер** переводит единицы в 11 категориях, от длины и температуры до энергии и объёма данных. Результат можно сразу подставить в выражение.
+- **Научная панель** переключается между градусами и радианами. Кнопка `2nd` открывает обратные и гиперболические функции, кубический корень и предыдущий ответ `Ans`.
+- **История** хранит до 100 недавних расчётов и избранное. Нажмите на формулу, чтобы изменить её, или на ответ, чтобы подставить число. При очистке истории записи со звездой остаются.
+- **Быстрые действия** позволяют отменить и повторить ввод, записать число в память или скопировать ответ касанием. Удерживайте результат, чтобы увидеть все цифры.
 
-```text
-app/src/main/
-  java/com/sanya/pixelcalc/
-    MainActivity.kt        — UI, клавиатура, ввод, стекло/тема
-    CalculatorEngine.kt    — вычисление выражений (базовые + научные)
-    SettingsSheet.kt       — нижняя панель настроек
-    ThemeManager.kt        — темы, акценты, шрифты, обои, prefs
-    GlassStyle.kt          — пресеты Liquid Glass (Вода/Мороз/Линза)
-    BackdropPainter.kt     — фон (solid/spots/gradient/photo)
-  res/
-    layout/                — activity_main.xml, bottom_sheet_settings.xml
-    drawable/              — иконки/фоны
-    font/                  — кастомные шрифты
-    values/                — цвета, темы, строки
-```
+<details>
+<summary><b>Посмотреть историю, настройку стекла и выбор темы</b></summary>
+
+<p align="center">
+  <a href="screenshots/history.webp"><img src="screenshots/history.webp" width="31%" alt="История и избранная операция со скидкой"></a>&nbsp;
+  <a href="screenshots/lens.webp"><img src="screenshots/lens.webp" width="31%" alt="Три варианта стекла и ползунки преломления и размытия"></a>&nbsp;
+  <a href="screenshots/preferences.webp"><img src="screenshots/preferences.webp" width="31%" alt="Выбор акцента, обоев и шрифта в настройках"></a>
+</p>
+
+</details>
+
+### Приватность
+
+Приложение не запрашивает доступ к интернету. История, память и настройки хранятся на устройстве. Запись новых расчётов можно отключить. Последний ответ при этом остаётся доступен через `Ans`.
 
 ## Сборка
 
-Требования: JDK 17, Android SDK (platform 35, build-tools 34.0.0).
+Для сборки нужны JDK 17, Android SDK Platform 36 и Build Tools 34.0.0. В проект включён Gradle Wrapper 8.7. Укажите расположение SDK в `ANDROID_HOME` или `local.properties`.
 
-```bash
-export JAVA_HOME=/path/to/jdk17
-export ANDROID_HOME=/path/to/android-sdk
-./gradlew assembleDebug
+```sh
+git clone https://github.com/13Alexandr37/calculator-expressive.git
+cd calculator-expressive
+./gradlew testDebugUnitTest assembleDebug
 ```
 
-APK: `app/build/outputs/apk/debug/app-debug.apk`
+В Windows используйте `gradlew.bat`. Готовый файл появится в `app/build/outputs/apk/debug/app-debug.apk`. У тестовой сборки своя подпись. Для проверки рядом с установленной версией 1.1 используйте эмулятор или отдельное устройство.
 
-Тесты: `./gradlew testDebugUnitTest`
+<details>
+<summary><b>Где искать код и тесты</b></summary>
 
-## Лицензия
+- [CalculatorEngine.kt](app/src/main/java/com/sanya/pixelcalc/CalculatorEngine.kt) и [Expression.kt](app/src/main/java/com/sanya/pixelcalc/Expression.kt) обрабатывают ввод и вычисляют выражения.
+- [Conversions.kt](app/src/main/java/com/sanya/pixelcalc/Conversions.kt) отвечает за единицы, скидки и чаевые.
+- [GlassKey.kt](app/src/main/java/com/sanya/pixelcalc/GlassKey.kt) рисует клавиши, [BackdropPainter.kt](app/src/main/java/com/sanya/pixelcalc/BackdropPainter.kt) готовит фон.
+- [Тесты](app/src/test/java/com/sanya/pixelcalc) запускаются командой `./gradlew testDebugUnitTest testReleaseUnitTest`. Для проверки интерфейса и ресурсов выполните `./gradlew lintDebug`.
 
-MIT — см. [LICENSE](LICENSE).
+</details>
 
-Сторонние компоненты:
-- [Liquid-Glass-Android](https://github.com/QWEA0/Liquid-Glass-Android)
-- Шрифты (Doto, Orbitron, Pixelify Sans, Space Grotesk, Space Mono, Rubik) — SIL OFL (Google Fonts).
+## Авторы
+
+- **[Sanya · @13Alexandr37](https://github.com/13Alexandr37)** — автор проекта. Идея, дизайн и развитие Pixel Calculator.
+- **OpenAI Codex** — ИИ-помощник. Участвовал в разработке версии 2.0, настройке стекла, тестировании и оформлении репозитория.
+
+[Лицензия MIT](LICENSE) · [Лицензии шрифтов](app/src/main/assets/FONT-LICENSES.txt) · [Демо версии 1.1](screenshots/demo.gif)
+
+Фон «Мост» создан для проекта с помощью OpenAI ImageGen.

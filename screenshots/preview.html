@@ -3,29 +3,51 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pixel Calculator — скриншоты</title>
+<title>Pixel Calculator 2.0 — галерея</title>
 <style>
-  :root { color-scheme: dark; }
-  * { box-sizing: border-box; }
-  body { margin: 0; padding: 28px; background: #101114; color: #e8e8ec; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  h1 { font-size: 24px; font-weight: 600; margin: 0 0 6px; }
-  p { margin: 0 0 24px; color: #a9abb4; font-size: 14px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 22px; max-width: 1400px; }
-  figure { margin: 0; background: #191b20; border: 1px solid #2a2d35; border-radius: 22px; padding: 12px; }
-  img { display: block; width: 100%; border-radius: 14px; }
-  figcaption { margin-top: 10px; font-size: 13px; color: #c8cad2; text-align: center; }
+:root { color-scheme:light dark; --paper:#f9f8ff; --ink:#211b39; --sub:#50476a; --accent:#563acd; --fill:#e9e3ff; --glass:#c5f7df; --glassText:#075740 }
+@media (prefers-color-scheme:dark) {
+  :root { --paper:#14121e; --ink:#f6f1ff; --sub:#ccc5df; --accent:#cabaff; --fill:#30284a; --glass:#0b4539; --glassText:#acfbdd }
+}
+* { box-sizing:border-box }
+body { margin:0; background:var(--paper); color:var(--ink); font:1rem/1.5 system-ui,sans-serif }
+main { width:min(100% - 36px,1060px); margin:auto; padding:24px 0 64px }
+nav,footer { display:flex; flex-wrap:wrap; gap:12px 24px; align-items:center; justify-content:space-between }
+nav { margin-bottom:24px }
+a { color:var(--accent); text-underline-offset:4px }
+nav a { font-weight:600 }
+nav span { padding:7px 17px; color:var(--glassText); background:var(--glass); font-weight:650; border-radius:32px }
+img { display:block; width:100%; height:auto }
+h1 { margin:36px 0 0; font-size:clamp(2rem,4vw,3rem); line-height:1.13; letter-spacing:-.04em }
+p { color:var(--sub); margin:10px 0 28px }
+section { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(12px,2.4vw,32px) }
+section a { padding:clamp(10px,1.6vw,19px); background:var(--fill); border-radius:clamp(18px,3vw,36px); color:inherit; text-decoration:none }
+section img { aspect-ratio:9/20; border-radius:clamp(11px,1.8vw,22px) }
+strong { display:block; margin:15px 0 1px; line-height:1.2; text-align:center; font-weight:620; font-size:clamp(.95rem,2vw,1.18rem) }
+section a:hover, a:focus-visible { outline:3px solid var(--accent); outline-offset:3px }
+footer { margin-top:42px }
+@media(max-width:670px){ section { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+@media(max-width:390px){ section { grid-template-columns:1fr } }
 </style>
 </head>
 <body>
-  <h1>Pixel Calculator — нативный Kotlin + Liquid Glass</h1>
-  <p>Android 15 (эмулятор Pixel 7), сборка PixelCalculator-1.0.apk · QWEA0/Liquid-Glass-Android v2.0.11</p>
-  <div class="grid">
-    <figure><img src="01_orange_light.png" alt="Оранжевый акцент, светлая тема"><figcaption>Светлая тема · оранжевый акцент</figcaption></figure>
-    <figure><img src="02_green_light.png" alt="Зелёный акцент, светлая тема"><figcaption>Светлая тема · зелёный акцент · 12 + 3 = 15</figcaption></figure>
-    <figure><img src="03_green_dark.png" alt="Тёмная тема, зелёный акцент"><figcaption>Тёмная тема · зелёный акцент</figcaption></figure>
-    <figure><img src="04_dynamic_light.png" alt="Динамический цвет Material You"><figcaption>Динамический цвет (Material You)</figcaption></figure>
-    <figure><img src="06_settings_orange.png" alt="Настройки, оранжевый акцент"><figcaption>Настройки · тема, акценты, Dynamic Color, виброотклик</figcaption></figure>
-    <figure><img src="05_settings_dark.png" alt="Настройки, тёмная тема"><figcaption>Настройки · тёмная тема</figcaption></figure>
-  </div>
+<main>
+<nav aria-label="Проект"><a href="https://github.com/13Alexandr37/calculator-expressive">← Проект на GitHub</a><span>Версия 2.0</span></nav>
+<img src="hero.png" width="1920" height="820" alt="Pixel Calculator для Android">
+<h1>Калькулятор в деталях</h1>
+<p>Нажмите на любой экран, чтобы рассмотреть его в полном размере.</p>
+<section aria-label="Скриншоты">
+<a href="glass.webp"><img src="glass.webp" alt="Круглые стеклянные клавиши на фоне моста"><strong>Жидкое стекло</strong></a>
+<a href="material.webp"><img src="material.webp" alt="Результат вычитания 15 процентов из 1680"><strong>Светлая тема</strong></a>
+<a href="dark.webp"><img src="dark.webp" alt="Точечный шрифт на фоне ночных волн"><strong>Тёмная тема</strong></a>
+<a href="tips.webp"><img loading="lazy" src="tips.webp" alt="Чаевые 10 процентов, по 880 рублей на человека"><strong>Счёт на троих</strong></a>
+<a href="units.webp"><img loading="lazy" src="units.webp" alt="72 километра в час равны 20 метрам в секунду"><strong>Конвертер</strong></a>
+<a href="science.webp"><img loading="lazy" src="science.webp" alt="Вычисление синуса 30 градусов"><strong>Научные функции</strong></a>
+<a href="history.webp"><img loading="lazy" src="history.webp" alt="Избранное закреплено вверху истории"><strong>История</strong></a>
+<a href="lens.webp"><img loading="lazy" src="lens.webp" alt="Выбор эффекта и настройка преломления"><strong>Параметры стекла</strong></a>
+<a href="preferences.webp"><img loading="lazy" src="preferences.webp" alt="Темы, акценты, обои и шрифты"><strong>Оформление</strong></a>
+</section>
+<footer><a href="https://github.com/13Alexandr37/calculator-expressive#сборка">Собрать версию 2.0</a><a href="demo.gif">Демо версии 1.1</a></footer>
+</main>
 </body>
 </html>
