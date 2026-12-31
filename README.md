@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <b><a href="https://github.com/13Alexandr37/calculator-expressive/releases/download/v1.1.0/PixelCalculator-1.1.apk">Скачать APK 1.1</a></b>
+  <b><a href="https://github.com/13Alexandr37/calculator-expressive/releases/download/v2.0.0/PixelCalculator-2.0-release.apk">Скачать APK 2.0</a></b>
   &nbsp; · &nbsp; <a href="#сборка">Собрать 2.0</a>
   &nbsp; · &nbsp; <a href="https://github.com/13Alexandr37/calculator-expressive/issues">Предложить идею</a>
   &nbsp; · &nbsp; <a href="#авторы">Авторы</a>
@@ -11,7 +11,7 @@
 
 **Pixel Calculator** помогает разделить счёт с друзьями, узнать цену со скидкой и решить задачу по тригонометрии. Работает на Android 8.0 и новее, без рекламы, аккаунта и подключения к интернету.
 
-> На скриншотах показана **версия 2.0**. Её исходники доступны в ветке `main`. Готовый APK в [разделе релизов](https://github.com/13Alexandr37/calculator-expressive/releases) пока относится к версии 1.1.
+> **Переход с 1.1 или тестовой 2.0.** У релиза новый ключ подписи. Сначала сохраните важные расчёты и запишите настройки. Затем удалите прежнее приложение и установите APK 2.0. При удалении локальные данные приложения будут потеряны.
 
 ## Оформление
 
@@ -70,7 +70,7 @@ cd calculator-expressive
 ./gradlew testDebugUnitTest assembleDebug
 ```
 
-В Windows используйте `gradlew.bat`. Готовый файл появится в `app/build/outputs/apk/debug/app-debug.apk`. У тестовой сборки своя подпись. Для проверки рядом с установленной версией 1.1 используйте эмулятор или отдельное устройство.
+В Windows используйте `gradlew.bat`. Готовый файл появится в `app/build/outputs/apk/debug/app-debug.apk`. У тестовой сборки своя подпись. Для проверки рядом с установленной версией 2.0 используйте эмулятор или отдельное устройство.
 
 <details>
 <summary><b>Где искать код и тесты</b></summary>
