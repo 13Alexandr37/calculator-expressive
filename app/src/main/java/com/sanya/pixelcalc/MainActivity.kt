@@ -1,516 +1,449 @@
 package com.sanya.pixelcalc
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
-import android.content.res.ColorStateList
-import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.RippleDrawable
+import android.os.Build
 import android.os.Bundle
-import android.view.Gravity
-import android.view.HapticFeedbackConstants
-import android.view.View
-import android.widget.FrameLayout
-import android.widget.GridLayout
-import android.widget.ImageView
-import android.widget.LinearLayout
-import android.widget.TextView
+import android.view.*
+import android.widget.*
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updatePadding
-import com.example.liquidglass.LiquidGlassButton
-import com.example.liquidglass.LiquidGlassFab
-import com.example.liquidglass.LiquidGlassView
-import com.google.android.material.color.MaterialColors
+import androidx.core.view.*
+import com.sanya.pixelcalc.KeyKind.*
 import com.sanya.pixelcalc.databinding.ActivityMainBinding
+import java.math.BigDecimal
+import kotlin.math.min
+import kotlin.math.roundToInt
 
 class MainActivity : AppCompatActivity() {
-
     private lateinit var b: ActivityMainBinding
+    private lateinit var paper: BackdropPainter
+    private lateinit var undoKey: GlassKey
+    private lateinit var redoKey: GlassKey
+    private lateinit var memoryKey: GlassKey
+    private lateinit var deleteKey: GlassKey
+    private lateinit var notebook: Notebook
     private val engine = CalculatorEngine()
-    private var errorState = false
-    private var sciVisible = false
+    private val prefs by lazy { ThemeManager.prefs(this) }
+    private var scientific = false
+    private var second = false
+    private var error: String? = null
+    private data class Step(val snapshot: CalculatorEngine.Snapshot, val degrees: Boolean)
+    private val past = ArrayDeque<Step>()
+    private val future = ArrayDeque<Step>()
+    private val panels by lazy { Panels(this, notebook, engine) }
 
-    private enum class KeyType { DIGIT, FN, OP, EQ }
-
-    private data class Key(
-        val label: String,
-        val type: KeyType,
-        val sizeSp: Float,
-        val action: (View) -> Unit
-    )
-
-    private val wallpaperPicker =
-        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            if (uri != null) {
-                try {
-                    contentResolver.takePersistableUriPermission(
-                        uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
-                    )
-                } catch (_: SecurityException) {
-                }
-                ThemeManager.prefs(this).edit()
-                    .putString(ThemeManager.KEY_WALLPAPER, BackdropPainter.PHOTO)
-                    .putString(ThemeManager.KEY_WALLPAPER_URI, uri.toString())
-                    .apply()
-                recreate()
-            }
+    private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try {
+                contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (_: SecurityException) { }
+            prefs.edit().putString(ThemeManager.KEY_WALLPAPER, BackdropPainter.PHOTO)
+                .putString(ThemeManager.KEY_WALLPAPER_URI, uri.toString()).apply()
+            recreate()
         }
+    }
+    fun openWallpaperPicker() = picker.launch(arrayOf("image/*"))
 
     override fun onCreate(savedInstanceState: Bundle?) {
         ThemeManager.apply(this)
         super.onCreate(savedInstanceState)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowCompat.setDecorFitsSystemWindows(window,false)
+        val light = !ThemeManager.isNight(this) && ThemeManager.wallpaper(this) !in
+            listOf(BackdropPainter.COAST, BackdropPainter.PHOTO)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightNavigationBars = light
+            isAppearanceLightStatusBars = light
+        }
         b = ActivityMainBinding.inflate(layoutInflater)
         setContentView(b.root)
-
-        sciVisible = ThemeManager.sciVisible(this)
-        setupInsets()
-        applyLook()
-
-        savedInstanceState?.let { state ->
-            engine.restore(
-                CalculatorEngine.Snapshot(
-                    raw = state.getString(KEY_RAW) ?: "",
-                    displayExpression = state.getString(KEY_EXPRESSION) ?: "",
-                    justEvaluated = state.getBoolean(KEY_EVALUATED, false)
-                )
-            )
-            errorState = state.getBoolean(KEY_ERROR, false)
+        notebook = Notebook(this)
+        paper = BackdropPainter(b.wallpaper)
+        b.wallpaper.addOnLayoutChangeListener { _, l,t,r,bot,ol,ot,or,ob ->
+            if (r-l != or-ol || bot-t != ob-ot) {
+                paper.render()
+                refreshKeys()
+            }
         }
-        updateUi()
+        scientific = ThemeManager.sciVisible(this)
+        engine.degrees = prefs.getBoolean("degrees", false)
+        if (savedInstanceState != null) {
+            engine.restore(CalculatorEngine.Snapshot(savedInstanceState.getString("raw",""),
+                savedInstanceState.getString("formula",""),savedInstanceState.getBoolean("done")))
+            error = savedInstanceState.getString("problem")
+            second = savedInstanceState.getBoolean("second")
+            for ((name, stack) in listOf("past" to past, "future" to future)) {
+                savedInstanceState.getStringArrayList(name)?.chunked(4)?.forEach {
+                    if (it.size == 4) stack.addLast(Step(CalculatorEngine.Snapshot(it[0],it[1],it[2].toBoolean()),it[3].toBoolean()))
+                }
+            }
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(b.content) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val compact = resources.configuration.screenHeightDp < 700
+            v.updatePadding(top = bars.top + dp(if (compact) 2 else 10),bottom = bars.bottom + dp(if (compact) 5 else 14),
+                left = bars.left + dp(14), right = bars.right + dp(14))
+            insets
+        }
+        arrangeWindow()
+        b.expression.typeface = ThemeManager.typeface(this)
+        if (paper.scenic) {
+            b.expression.setShadowLayer(dp(4).toFloat(),0f,dp(1).toFloat(),0x80000000.toInt())
+            b.result.setShadowLayer(dp(8).toFloat(),0f,dp(1).toFloat(),0x78000000)
+        }
+        b.expression.setTextColor(if (paper.scenic || ThemeManager.isNight(this)) 0xFFDCE7FF.toInt() else 0xFF344A6E.toInt())
+        b.result.typeface = ThemeManager.typeface(this, light = true)
+        b.result.setOnClickListener { copyResult() }
+        b.result.setOnLongClickListener { panels.detail(); true }
+        b.expression.setOnLongClickListener {
+            if (engine.displayExpression.isNotEmpty()) copy(engine.displayExpression.removeSuffix(" ="))
+            true
+        }
+        buildHeader()
+        buildActions()
+        buildScience()
+        buildKeypad()
+        update()
+    }
+
+    private val wide: Boolean get() = with(resources.configuration) {
+        screenWidthDp > screenHeightDp && screenWidthDp >= 480
+    }
+
+    private fun arrangeWindow() {
+        b.content.layoutParams = (b.content.layoutParams as FrameLayout.LayoutParams).apply {
+            width = min(resources.displayMetrics.widthPixels,dp(if (wide) 1100 else 540))
+            height = min(resources.displayMetrics.heightPixels,dp(if (wide) 740 else 1050))
+        }
+        if (wide) {
+            val left = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                clipChildren = false
+                setPadding(0,0,dp(8),0)
+            }
+            b.content.removeAllViews()
+            b.content.orientation = LinearLayout.HORIZONTAL
+            b.content.addView(left,LinearLayout.LayoutParams(0,-1,1f))
+            b.content.addView(b.keypad,LinearLayout.LayoutParams(0,-1,.91f))
+            left.addView(b.topActions,LinearLayout.LayoutParams(-1,dp(49)))
+            left.addView(b.displayPanel,LinearLayout.LayoutParams(-1,0,1f))
+            left.addView(b.toolBar,LinearLayout.LayoutParams(-1,dp(43)).apply { bottomMargin = dp(4) })
+            left.addView(b.sciPanel,LinearLayout.LayoutParams(-1,0,1.02f))
+        } else if (resources.configuration.screenHeightDp < 690) {
+            b.displayPanel.updateLayoutParams<LinearLayout.LayoutParams> { weight = .84f }
+            b.sciPanel.updateLayoutParams<LinearLayout.LayoutParams> { weight = .74f }
+        }
+        if (resources.configuration.screenHeightDp < 600) b.expression.textSize = 17f
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("raw",engine.raw)
+        outState.putString("formula",engine.displayExpression)
+        outState.putBoolean("done",engine.justEvaluated)
+        outState.putString("problem",error)
+        outState.putBoolean("second",second)
+        for ((name, stack) in listOf("past" to past, "future" to future)) {
+            val encoded = ArrayList<String>()
+            for ((s, degrees) in stack.takeLast(35)) {
+                encoded.addAll(listOf(s.raw,s.displayExpression,s.justEvaluated.toString(),degrees.toString()))
+            }
+            outState.putStringArrayList(name,encoded)
+        }
         super.onSaveInstanceState(outState)
-        val snap = engine.snapshot()
-        outState.putString(KEY_RAW, snap.raw)
-        outState.putString(KEY_EXPRESSION, snap.displayExpression)
-        outState.putBoolean(KEY_EVALUATED, snap.justEvaluated)
-        outState.putBoolean(KEY_ERROR, errorState)
     }
 
-    private companion object {
-        const val KEY_RAW = "calc_raw"
-        const val KEY_EXPRESSION = "calc_expression"
-        const val KEY_EVALUATED = "calc_evaluated"
-        const val KEY_ERROR = "calc_error"
-
-        val SURFACE = com.google.android.material.R.attr.colorSurface
-        val ON_SURFACE = com.google.android.material.R.attr.colorOnSurface
-        val CONTAINER = com.google.android.material.R.attr.colorSurfaceContainer
-        val CONTAINER_HIGH = com.google.android.material.R.attr.colorSurfaceContainerHigh
-        val ON_SURFACE_VARIANT = com.google.android.material.R.attr.colorOnSurfaceVariant
-        val PRIMARY = com.google.android.material.R.attr.colorPrimary
-        val ON_PRIMARY = com.google.android.material.R.attr.colorOnPrimary
-        val SECONDARY_CONTAINER = com.google.android.material.R.attr.colorSecondaryContainer
-        val ON_SECONDARY_CONTAINER = com.google.android.material.R.attr.colorOnSecondaryContainer
+    fun refreshKeys(refilter: Boolean = false) {
+        if (refilter) paper.refilter()
+        b.content.descendants.filterIsInstance<GlassKey>().forEach(GlassKey::refresh)
     }
 
-    /** Called from the settings sheet. */
-    fun openWallpaperPicker() {
-        wallpaperPicker.launch(arrayOf("image/*"))
-    }
-
-    // ------------------------------------------------------------------ setup
-
-    private fun setupInsets() {
-        ViewCompat.setOnApplyWindowInsetsListener(b.content) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.updatePadding(
-                top = bars.top + dp(6),
-                bottom = bars.bottom + dp(8)
-            )
-            insets
-        }
-    }
-
-    /** Applies backdrop, fonts, top bar and keys for the current preferences. */
-    private fun applyLook() {
-        BackdropPainter.apply(this, b)
-        setupDisplay()
-        buildTopBar()
-        buildSciPanel()
-        setupKeypad()
-        b.sciPanel.visibility = if (sciVisible) View.VISIBLE else View.GONE
-    }
-
-    private fun setupDisplay() {
-        b.title.typeface = ThemeManager.typeface(this, bold = true)
-        b.title.setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurface))
-
-        b.expression.typeface = ThemeManager.typeface(this, bold = false)
-        b.expression.setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
-
-        b.result.typeface = ThemeManager.typeface(this, bold = false)
-        b.result.setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurface))
-    }
-
-    private fun buildTopBar() {
-        b.topActions.removeAllViews()
-        val glass = ThemeManager.glassOn(this)
-        val look = GlassStyle.byKey(ThemeManager.glassStyle(this))
-
-        val sciView: View = if (glass) {
-            val btn = LiquidGlassButton(this)
-            btn.text = "ƒx"
-            btn.setTextSize(19f)
-            btn.textView.setPadding(0, 0, 0, 0)
-            btn.textView.typeface = ThemeManager.typeface(this, bold = true)
-            val tint = if (sciVisible) themeColor(PRIMARY) else themeColor(CONTAINER_HIGH)
-            val base = when {
-                sciVisible && look.clear -> 0.86f * look.tintScale + 0.18f
-                sciVisible -> 0.86f
-                else -> 0.46f * look.tintScale
+    fun dp(value: Int) = (value * resources.displayMetrics.density).roundToInt()
+    private fun key(label: String, kind: KeyKind, sp: Int, description: String = label,
+                    icon: Int = 0, onClick: () -> Unit): GlassKey {
+        return GlassKey(this,paper,kind,label,description,sp.toFloat(),icon).apply {
+            isHapticFeedbackEnabled = ThemeManager.haptics(this@MainActivity)
+            setOnClickListener {
+                if (ThemeManager.haptics(this@MainActivity)) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                onClick()
             }
-            styleGlass(btn, tint, base, cornerDp = 24f)
-            btn.setTextColor(if (sciVisible) eqTextColor() else themeColor(ON_SURFACE_VARIANT))
-            btn.contentDescription = "Научные функции"
-            btn
-        } else {
-            pillButton("ƒx", active = sciVisible, description = "Научные функции")
-        }
-        sciView.setOnClickListener {
-            haptic(it)
-            toggleSci()
-        }
-        b.topActions.addView(
-            sciView,
-            LinearLayout.LayoutParams(dp(56), dp(44)).apply { marginEnd = dp(8) }
-        )
-
-        val settingsView: View = if (glass) {
-            val fab = LiquidGlassFab(this)
-            fab.setIconResource(R.drawable.ic_settings)
-            fab.imageView.scaleType = ImageView.ScaleType.FIT_CENTER
-            fab.minimumWidth = dp(44)
-            fab.minimumHeight = dp(44)
-            styleGlass(fab, themeColor(CONTAINER_HIGH), 0.50f * look.tintScale, cornerDp = 22f)
-            fab.setIconTint(
-                if (look.clear) themeColor(com.google.android.material.R.attr.colorOnSurface)
-                else themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant)
-            )
-            fab.contentDescription = "Настройки"
-            fab
-        } else {
-            roundIconButton(R.drawable.ic_settings, "Настройки")
-        }
-        settingsView.setOnClickListener {
-            haptic(it)
-            SettingsSheet.show(this)
-        }
-        b.topActions.addView(settingsView, LinearLayout.LayoutParams(dp(44), dp(44)))
-    }
-
-    private fun toggleSci() {
-        sciVisible = !sciVisible
-        ThemeManager.prefs(this).edit()
-            .putBoolean(ThemeManager.KEY_SCI, sciVisible)
-            .apply()
-        b.sciPanel.visibility = if (sciVisible) View.VISIBLE else View.GONE
-        buildTopBar()
-    }
-
-    private fun buildSciPanel() {
-        b.sciPanel.removeAllViews()
-        val entries: List<Triple<String, Float, (View) -> Unit>> = listOf(
-            Triple("sin", 16.5f, { input { engine.function("sin") } }),
-            Triple("cos", 16.5f, { input { engine.function("cos") } }),
-            Triple("tan", 16.5f, { input { engine.function("tan") } }),
-            Triple("ln", 17f, { input { engine.function("ln") } }),
-            Triple("log", 17f, { input { engine.function("log") } }),
-            Triple("√", 22f, { input { engine.function("√") } }),
-            Triple("π", 22f, { input { engine.constant("π") } }),
-            Triple("e", 21f, { input { engine.constant("e") } }),
-            Triple("x²", 17f, { input { engine.square() } }),
-            Triple("xʸ", 17f, { input { engine.power() } }),
-            Triple("n!", 17f, { input { engine.factorial() } }),
-            Triple("1/x", 16.5f, { input { engine.reciprocal() } })
-        )
-        val margin = dp(4)
-        for ((label, size, action) in entries) {
-            val v = makeKey(label, KeyType.FN, size, action)
-            val lp = GridLayout.LayoutParams()
-            lp.width = 0
-            lp.height = 0
-            lp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
-            lp.rowSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
-            lp.setMargins(margin, margin, margin, margin)
-            v.layoutParams = lp
-            b.sciPanel.addView(v)
         }
     }
+    private fun LinearLayout.space() { addView(Space(this@MainActivity),LinearLayout.LayoutParams(0,1,1f)) }
 
-    private fun setupKeypad() {
-        b.keypad.removeAllViews()
-        val keys = listOf(
-            Key("AC", KeyType.FN, 19f, { input { engine.clear() } }),
-            Key("()", KeyType.FN, 21f, { input { engine.parenthesis() } }),
-            Key("%", KeyType.FN, 22f, { input { engine.percent() } }),
-            Key("⌫", KeyType.FN, 22f, { input { engine.backspace() } }),
+    private fun buildHeader(): Unit = with(b.topActions) {
+        removeAllViews()
+        val available = resources.configuration.screenWidthDp / if (wide) 2 else 1
+        val small = available < 366 || wide
+        val compact = available < 330
+        val h = dp(if (available < 270) 40 else if (small) 44 else 48)
+        addView(key(if (compact) "" else "История",HEADER,15,"История",R.drawable.ic_history) { panels.history() },
+            LinearLayout.LayoutParams(if (compact) h else dp(if (small) 111 else 118),h))
+        space()
+        fun icon(id: Int, label: String, active: Boolean = false, click: () -> Unit) {
+            addView(key("",if (active) PRIMARY else HEADER,18,label,id,click),
+                LinearLayout.LayoutParams(h,h).apply { marginStart = dp(if (small) 6 else 9) })
+        }
+        icon(R.drawable.ic_convert,"Конвертер и проценты") { panels.tools() }
+        icon(R.drawable.ic_fx,"Научные функции",scientific) {
+            scientific = !scientific
+            prefs.edit().putBoolean(ThemeManager.KEY_SCI,scientific).apply()
+            buildScience()
+            buildHeader()
+        }
+        icon(R.drawable.ic_settings,"Настройки") { SettingsSheet.show(this@MainActivity) }
+    }
 
-            Key("7", KeyType.DIGIT, 26f, { input { engine.digit('7') } }),
-            Key("8", KeyType.DIGIT, 26f, { input { engine.digit('8') } }),
-            Key("9", KeyType.DIGIT, 26f, { input { engine.digit('9') } }),
-            Key("÷", KeyType.OP, 28f, { input { engine.operator('÷') } }),
+    private fun buildActions() = with(b.toolRow) {
+        val strip = GlassKey(this@MainActivity,paper,BAR,"","",14f).apply {
+            isClickable = false
+            isFocusable = false
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        b.toolBar.addView(strip,0,FrameLayout.LayoutParams(-1,-1))
+        fun action(id: Int, description: String, label: String = "", click: () -> Unit): GlassKey {
+            val view = key(label,ACTION,17,description,id,click)
+            addView(view,LinearLayout.LayoutParams(0,-1,1f))
+            return view
+        }
+        undoKey = action(R.drawable.ic_undo,"Отменить ввод") { move(past,future) }
+        redoKey = action(R.drawable.ic_redo,"Повторить ввод") { move(future,past) }
+        action(R.drawable.ic_paste,"Вставить выражение") { paste() }
+        action(R.drawable.ic_copy,"Скопировать результат") { copyResult() }
+        memoryKey = action(0,"Память","M") { panels.memory() }
+        addView(Space(this@MainActivity),LinearLayout.LayoutParams(0,1,.54f))
+        deleteKey = action(R.drawable.ic_backspace,"Удалить символ") { edit { backspace() } }
+        deleteKey.setOnLongClickListener { edit { clear() }; true }
+    }
 
-            Key("4", KeyType.DIGIT, 26f, { input { engine.digit('4') } }),
-            Key("5", KeyType.DIGIT, 26f, { input { engine.digit('5') } }),
-            Key("6", KeyType.DIGIT, 26f, { input { engine.digit('6') } }),
-            Key("×", KeyType.OP, 28f, { input { engine.operator('×') } }),
-
-            Key("1", KeyType.DIGIT, 26f, { input { engine.digit('1') } }),
-            Key("2", KeyType.DIGIT, 26f, { input { engine.digit('2') } }),
-            Key("3", KeyType.DIGIT, 26f, { input { engine.digit('3') } }),
-            Key("−", KeyType.OP, 28f, { input { engine.operator('-') } }),
-
-            Key("+/−", KeyType.FN, 17f, { input { engine.toggleSign() } }),
-            Key("0", KeyType.DIGIT, 26f, { input { engine.digit('0') } }),
-            Key(".", KeyType.DIGIT, 26f, { input { engine.dot() } }),
-            Key("+", KeyType.OP, 28f, { input { engine.operator('+') } }),
-
-            Key("=", KeyType.EQ, 30f, {
-                errorState = !engine.equalsPressed()
-                updateUi()
-            })
-        )
-
-        val margin = dp(5)
+    private fun row(parent: LinearLayout, small: Boolean = false, keys: List<GlassKey>) {
+        val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; clipChildren = false }
+        parent.addView(line,LinearLayout.LayoutParams(-1,0,1f))
+        // The entire cell accepts touches, but the glass, highlight and shadow always
+        // use the same square bounds. Excess space goes into the gutters.
+        val gap = dp(if (small) 5 else if (wide || scientific) 7 else 9)
         for (key in keys) {
-            val v = makeKey(key.label, key.type, key.sizeSp, key.action)
-            val lp = GridLayout.LayoutParams()
-            lp.width = 0
-            lp.height = 0
-            lp.columnSpec = if (key.type == KeyType.EQ) {
-                GridLayout.spec(GridLayout.UNDEFINED, 4, 1f)
-            } else {
-                GridLayout.spec(GridLayout.UNDEFINED, 1f)
+            val cell = object : FrameLayout(this) {
+                override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                    val w = MeasureSpec.getSize(widthMeasureSpec)
+                    val h = MeasureSpec.getSize(heightMeasureSpec)
+                    val diameter = (min(w,h) - gap).coerceAtLeast(1)
+                    val exact = MeasureSpec.makeMeasureSpec(diameter,MeasureSpec.EXACTLY)
+                    key.measure(exact,exact)
+                    setMeasuredDimension(w,h)
+                }
+                override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+                    val x = (width - key.measuredWidth) / 2
+                    val y = (height - key.measuredHeight) / 2
+                    key.layout(x,y,x+key.measuredWidth,y+key.measuredHeight)
+                    if (changed || touchDelegate == null) {
+                        touchDelegate = TouchDelegate(android.graphics.Rect(0,0,width,height),key)
+                    }
+                }
             }
-            lp.rowSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
-            lp.setMargins(margin, margin, margin, margin)
-            v.layoutParams = lp
-            b.keypad.addView(v)
+            cell.clipChildren = false
+            cell.addView(key,FrameLayout.LayoutParams(-1,-1,Gravity.CENTER))
+            line.addView(cell,LinearLayout.LayoutParams(0,-1,1f))
         }
     }
 
-    // ------------------------------------------------------------------ keys
-
-    /** Builds a calculator key: liquid glass when enabled, flat Material pill otherwise. */
-    private fun makeKey(
-        label: String,
-        kind: KeyType,
-        sizeSp: Float,
-        onClick: (View) -> Unit
-    ): View {
-        val font = ThemeManager.typeface(this, bold = true)
-        val view: View = if (ThemeManager.glassOn(this)) {
-            val look = GlassStyle.byKey(ThemeManager.glassStyle(this))
-            val btn = LiquidGlassButton(this)
-            btn.text = label
-            btn.setTextSize(sizeSp)
-            btn.textView.typeface = font
-            btn.textView.setPadding(0, 0, 0, 0)
-            btn.textView.letterSpacing = 0.02f
-            styleGlass(btn, glassTint(kind), keyStrength(kind, look), cornerDp = 24f)
-            btn.setTextColor(glassTextColor(kind))
-            btn
-        } else {
-            val fill = flatFill(kind)
-            val textColor = flatTextColor(kind)
-            val shape = GradientDrawable().apply {
-                cornerRadius = dpf(24f)
-                setColor(fill)
-                setStroke(dp(1), ThemeManager.blend(fill, textColor, 0.18f))
+    private fun buildKeypad() {
+        b.keypad.tag = scientific
+        val labels = listOf("AC","( )","%","÷", "7","8","9","×", "4","5","6","−",
+            "1","2","3","+", "±","0",",","=")
+        val descriptions = mapOf("AC" to "Очистить", "( )" to "Скобки", "%" to "Процент", "÷" to "Разделить",
+            "×" to "Умножить","−" to "Вычесть","+" to "Сложить","±" to "Изменить знак",
+            "," to "Запятая","=" to "Равно")
+        for (line in labels.chunked(4)) row(b.keypad,keys = line.map { s ->
+            val type = when (s) {
+                "AC" -> CLEAR
+                "( )", "%" -> FUNCTION
+                "÷","×","−","+" -> OPERATOR
+                "=" -> PRIMARY
+                else -> NUMBER
             }
-            TextView(this).apply {
-                text = label
-                textSize = sizeSp
-                gravity = Gravity.CENTER
-                typeface = font
-                includeFontPadding = false
-                setTextColor(textColor)
-                background = RippleDrawable(
-                    ColorStateList.valueOf(ThemeManager.blend(fill, textColor, 0.20f)),
-                    shape, null
-                )
-                isClickable = true
-                isFocusable = true
+            val sp = when (s) {
+                "AC","( )" -> 25
+                "÷","×","−","+","=" -> 38
+                "%","±" -> 29
+                else -> 33
             }
-        }
-        view.contentDescription = label
-        view.isHapticFeedbackEnabled = true
-        view.setOnClickListener {
-            haptic(it)
-            onClick(it)
-        }
-        return view
+            key(s,type,sp,descriptions[s] ?: s) { press(s) }
+        })
     }
 
-    private fun styleGlass(
-        btn: LiquidGlassView,
-        tint: Int,
-        strength: Float,
-        cornerDp: Float
-    ) {
-        val look = GlassStyle.byKey(ThemeManager.glassStyle(this))
-        btn.backdropSource = b.backdropLayer
-        btn.enableDynamicBackground = false
-        btn.enableAdaptiveTint = false
-        btn.enableSensorHighlight = false
-        btn.enablePressEffect = true
-        btn.pressScale = 0.93f
-        btn.cornerRadius = dpf(cornerDp)
-        btn.material = look.material
-        btn.enableBackdropBlur = look.blurAmount > 0f
-        btn.blurAmount = look.blurAmount
-        btn.saturation = look.saturation
-        btn.enableChromaticDispersion = look.dispersionStrength > 0f
-        btn.dispersionStrength = look.dispersionStrength
-        btn.refractionHeight = dpf(look.refractionHeightDp)
-        btn.bevelWidth = dpf(look.bevelWidthDp)
-        btn.refractionFalloff = look.falloff
-        btn.refractionNoFold = false
-        btn.downsampleScale = 3
-        btn.setGlassTint(tint, strength.coerceIn(0.02f, 0.97f))
-    }
-
-    private fun keyStrength(kind: KeyType, look: GlassStyle.Look): Float {
-        if (look.clear) {
-            // Clear glass stays transparent: accent dye only on operators and "=".
-            return when (kind) {
-                KeyType.DIGIT -> 0.38f * look.tintScale
-                KeyType.FN -> 0.46f * look.tintScale
-                KeyType.OP -> 0.62f * look.tintScale
-                KeyType.EQ -> 0.86f * look.tintScale + 0.18f
+    private fun press(s: String) {
+        if (s == "=") {
+            if (engine.raw.isBlank() || engine.justEvaluated) return
+            val formula = engine.raw
+            edit {
+                if (!equalsPressed()) this@MainActivity.error = this.error
+                else notebook.add(formula,raw,degrees,prefs.getBoolean("history_on",true))
+            }
+            return
+        }
+        edit {
+            when (s) {
+                "AC" -> clear()
+                "( )" -> parenthesis()
+                "%" -> percent()
+                "±" -> toggleSign()
+                "," -> dot()
+                "−" -> operator('-')
+                "+","×","÷" -> operator(s[0])
+                else -> digit(s[0])
             }
         }
-        val base = when (kind) {
-            KeyType.DIGIT -> 0.38f
-            KeyType.FN -> 0.46f
-            KeyType.OP -> 0.62f
-            KeyType.EQ -> 0.86f
+    }
+
+    private fun buildScience(): Unit = with(b.sciPanel) {
+        removeAllViews()
+        isVisible = scientific
+        if (b.keypad.childCount != 0 && b.keypad.tag != scientific) {
+            b.keypad.removeAllViews()
+            buildKeypad()
         }
-        return base * look.tintScale
+        if (!scientific) return@with
+        val mode = if (engine.degrees) "DEG" else "RAD"
+        val labels = if (!second)
+            listOf(mode,"2nd","sin","cos","tan","ln","log", "π","e","√","x²","xʸ","n!","1/x")
+        else listOf(mode,"2nd","asin","acos","atan","sinh","cosh", "π","Ans","∛","x³","|x|","exp","tanh")
+        for (line in labels.chunked(7)) row(this,true,line.map { label ->
+            val kind = when (label) { mode -> OPERATOR; "2nd" -> if (second) PRIMARY else FUNCTION; else -> SCIENCE }
+            key(label,kind,if (label.length == 1) 21 else 16,when (label) {
+                mode -> if (engine.degrees) "Градусы" else "Радианы"
+                "2nd" -> "Дополнительные функции"
+                "Ans" -> "Прошлый ответ"
+                else -> label
+            }) {
+                when (label) {
+                    mode -> { setDegrees(!engine.degrees); error = null; update() }
+                    "2nd" -> { second = !second; buildScience() }
+                    "Ans" -> notebook.last?.let { insert(it) } ?: toast("Сначала выполните расчёт")
+                    else -> edit {
+                        when (label) {
+                            "π","e" -> constant(label)
+                            "x²" -> square()
+                            "x³" -> cube()
+                            "xʸ" -> power()
+                            "n!" -> factorial()
+                            "1/x" -> reciprocal()
+                            "|x|" -> function("abs")
+                            else -> function(label)
+                        }
+                    }
+                }
+            }
+        })
     }
 
-    private fun glassTint(kind: KeyType): Int {
-        val look = GlassStyle.byKey(ThemeManager.glassStyle(this))
-        return if (look.clear) when (kind) {
-            KeyType.DIGIT -> themeColor(SURFACE)
-            KeyType.FN -> themeColor(CONTAINER_HIGH)
-            KeyType.OP -> themeColor(PRIMARY)
-            KeyType.EQ -> themeColor(PRIMARY)
-        } else when (kind) {
-            KeyType.DIGIT -> themeColor(CONTAINER)
-            KeyType.FN -> themeColor(CONTAINER_HIGH)
-            KeyType.OP -> themeColor(SECONDARY_CONTAINER)
-            KeyType.EQ -> themeColor(PRIMARY)
+    private fun setDegrees(degrees: Boolean) {
+        engine.degrees = degrees
+        prefs.edit().putBoolean("degrees",degrees).apply()
+        if (scientific) buildScience()
+    }
+
+    private fun step() = Step(engine.snapshot(),engine.degrees)
+    private fun edit(block: CalculatorEngine.() -> Unit) {
+        val previous = step()
+        error = null
+        engine.block()
+        if (engine.raw.length > Expression.LIMIT) {
+            engine.restore(previous.snapshot)
+            toast("Слишком длинное выражение")
+        } else if (step() != previous) {
+            past.addLast(previous)
+            if (past.size > 80) past.removeFirst()
+            future.clear()
         }
+        update()
     }
 
-    private fun glassTextColor(kind: KeyType): Int = when (kind) {
-        KeyType.DIGIT -> themeColor(ON_SURFACE)
-        KeyType.FN -> themeColor(ON_SURFACE_VARIANT)
-        KeyType.OP -> themeColor(ON_SECONDARY_CONTAINER)
-        KeyType.EQ -> eqTextColor()
+    private fun move(from: ArrayDeque<Step>, to: ArrayDeque<Step>) {
+        val back = from.removeLastOrNull() ?: return
+        to.addLast(step())
+        engine.restore(back.snapshot)
+        if (engine.degrees != back.degrees) setDegrees(back.degrees)
+        error = null
+        update()
     }
 
-    /** Clear glass styles get onSurface text; regular (frosted) glass keeps onPrimary. */
-    private fun eqTextColor(): Int {
-        val look = GlassStyle.byKey(ThemeManager.glassStyle(this))
-        return if (look.clear) themeColor(ON_SURFACE) else themeColor(ON_PRIMARY)
+    fun insert(number: BigDecimal, replace: Boolean = false) {
+        edit { if (replace) clear(); insertNumber(number) }
     }
 
-    private fun flatFill(kind: KeyType): Int = when (kind) {
-        KeyType.DIGIT -> themeColor(SURFACE)
-        KeyType.FN -> themeColor(CONTAINER_HIGH)
-        KeyType.OP -> themeColor(SECONDARY_CONTAINER)
-        KeyType.EQ -> themeColor(PRIMARY)
+    fun recall(entry: Notebook.Entry) = edit {
+        if (entry.degrees != degrees) setDegrees(entry.degrees)
+        restore(CalculatorEngine.Snapshot(entry.formula,pretty(entry.formula),false))
     }
 
-    private fun flatTextColor(kind: KeyType): Int = when (kind) {
-        KeyType.DIGIT -> themeColor(ON_SURFACE)
-        KeyType.FN -> themeColor(ON_SURFACE_VARIANT)
-        KeyType.OP -> themeColor(ON_SECONDARY_CONTAINER)
-        KeyType.EQ -> themeColor(ON_PRIMARY)
+    private fun paste() {
+        val data = getSystemService(ClipboardManager::class.java).primaryClip
+        val text = data?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()
+        if (text.isNullOrBlank()) { toast("В буфере нет выражения"); return }
+        edit { if (!paste(text)) toast("Не удалось прочитать выражение") }
     }
 
-    /** Flat "ƒx" pill used when the liquid glass effect is turned off. */
-    private fun pillButton(label: String, active: Boolean, description: String): View {
-        val fill = if (active) themeColor(PRIMARY) else themeColor(CONTAINER_HIGH)
-        val textColor = if (active) themeColor(ON_PRIMARY) else themeColor(ON_SURFACE)
-        val shape = GradientDrawable().apply {
-            cornerRadius = dpf(22f)
-            setColor(fill)
-            setStroke(dp(1), ThemeManager.blend(fill, textColor, 0.18f))
+    fun copy(text: String) {
+        getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Калькулятор",text))
+        if (Build.VERSION.SDK_INT < 33) toast("Скопировано")
+    }
+    private fun copyResult() {
+        if (error != null) { toast("Исправьте выражение"); return }
+        val value = engine.currentValue()
+        if (value != null || engine.raw.isEmpty()) copy(value?.toPlainString() ?: "0")
+        else toast("Нет результата")
+    }
+    fun toast(message: String) = Toast.makeText(this,message,Toast.LENGTH_SHORT).show()
+
+    fun update() {
+        b.expression.text = engine.displayExpression.replace('.',',')
+        b.scroll.post { b.scroll.scrollTo(b.expression.width,0) }
+        b.result.text = error ?: localized(engine.displayResult())
+        b.result.setTextColor(when {
+            error != null -> if (paper.scenic || ThemeManager.isNight(this)) 0xFFFFB5C9.toInt() else 0xFFA11239.toInt()
+            paper.scenic -> android.graphics.Color.WHITE
+            ThemeManager.isNight(this) -> 0xFFF6F9FF.toInt()
+            else -> 0xFF0A1B3C.toInt()
+        })
+        b.result.contentDescription = "${b.result.text}. Нажмите, чтобы скопировать. Удерживайте для подробностей"
+        fun available(key: GlassKey, enabled: Boolean) {
+            key.isEnabled = enabled
+            key.alpha = if (enabled) 1f else .38f
         }
-        return TextView(this).apply {
-            text = label
-            textSize = 19f
-            gravity = Gravity.CENTER
-            typeface = ThemeManager.typeface(this@MainActivity, bold = true)
-            includeFontPadding = false
-            setTextColor(textColor)
-            background = RippleDrawable(
-                ColorStateList.valueOf(ThemeManager.blend(fill, textColor, 0.20f)),
-                shape, null
-            )
-            isClickable = true
-            isFocusable = true
-            contentDescription = description
+        available(undoKey,past.isNotEmpty())
+        available(redoKey,future.isNotEmpty())
+        available(deleteKey,engine.raw.isNotEmpty())
+        memoryKey.text = if (notebook.memory != null) "M•" else "M"
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (event.isCtrlPressed) {
+            when (keyCode) {
+                KeyEvent.KEYCODE_Z -> if (event.isShiftPressed) move(future,past) else move(past,future)
+                KeyEvent.KEYCODE_Y -> move(future,past)
+                KeyEvent.KEYCODE_C -> copyResult()
+                KeyEvent.KEYCODE_V -> paste()
+                else -> return super.onKeyDown(keyCode,event)
+            }
+            return true
         }
-    }
-
-    /** Flat round icon button used for the settings gear when glass is off. */
-    private fun roundIconButton(iconRes: Int, description: String): View {
-        val fill = themeColor(CONTAINER_HIGH)
-        val iconColor = themeColor(ON_SURFACE)
-        val shape = GradientDrawable().apply {
-            shape = GradientDrawable.OVAL
-            setColor(fill)
-            setStroke(dp(1), ThemeManager.blend(fill, iconColor, 0.18f))
+        when (keyCode) {
+            KeyEvent.KEYCODE_ENTER,KeyEvent.KEYCODE_NUMPAD_ENTER -> press("=")
+            KeyEvent.KEYCODE_DEL -> edit { backspace() }
+            KeyEvent.KEYCODE_ESCAPE,KeyEvent.KEYCODE_CLEAR -> press("AC")
+            else -> when (val c = event.unicodeChar.toChar()) {
+                in '0'..'9','+','%','=' -> press(c.toString())
+                '.' ,',' -> press(",")
+                '-' -> press("−")
+                '/' -> press("÷")
+                '*' -> press("×")
+                '(',')' -> press("( )")
+                '^' -> edit { power() }
+                '!' -> edit { factorial() }
+                else -> return super.onKeyDown(keyCode,event)
+            }
         }
-        val frame = FrameLayout(this).apply {
-            background = RippleDrawable(
-                ColorStateList.valueOf(ThemeManager.blend(fill, iconColor, 0.20f)),
-                shape, null
-            )
-            isClickable = true
-            isFocusable = true
-            contentDescription = description
-        }
-        val icon = ImageView(this).apply {
-            setImageResource(iconRes)
-            imageTintList = ColorStateList.valueOf(iconColor)
-            scaleType = ImageView.ScaleType.FIT_CENTER
-        }
-        frame.addView(icon, FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER))
-        return frame
+        return true
     }
-
-    // ------------------------------------------------------------------ logic
-
-    private fun input(block: () -> Unit) {
-        errorState = false
-        block()
-        updateUi()
-    }
-
-    private fun updateUi() {
-        b.expression.text = engine.displayExpression
-        b.result.text = if (errorState) getString(R.string.error) else engine.displayResult()
-    }
-
-    private fun haptic(v: View) {
-        if (!ThemeManager.haptics(this)) return
-        v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-    }
-
-    private fun themeColor(attr: Int): Int = MaterialColors.getColor(this, attr, Color.WHITE)
-
-    private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
-
-    private fun dpf(v: Float): Float = v * resources.displayMetrics.density
 }

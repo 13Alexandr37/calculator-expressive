@@ -8,9 +8,10 @@ import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.GridLayout
+import android.widget.SeekBar
+import androidx.core.widget.NestedScrollView
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -36,7 +37,7 @@ object SettingsSheet {
         val ctx = activity
         val prefs = ThemeManager.prefs(ctx)
 
-        val scroll = ScrollView(ctx).apply {
+        val scroll = NestedScrollView(ctx).apply {
             isFillViewport = true
             clipToPadding = false
         }
@@ -64,6 +65,16 @@ object SettingsSheet {
         })
 
         root.addView(title(ctx, "Настройки"))
+        val glass = MaterialButton(ctx).apply {
+            isAllCaps = false
+            text = "Жидкое стекло   ·   " + if (ThemeManager.glassOn(ctx))
+                GlassStyle.byKey(ThemeManager.glassStyle(ctx)).label else "Выкл."
+            setOnClickListener {
+                dialog.dismiss()
+                glassEditor(activity)
+            }
+        }
+        root.addView(glass,LinearLayout.LayoutParams(-1, dp(ctx,58)).apply { topMargin = dp(ctx,12) })
 
         // ---------------- Theme mode
         root.addView(section(ctx, "Тема"))
@@ -125,65 +136,16 @@ object SettingsSheet {
             root.addView(hint(ctx, "Динамический цвет доступен на Android 12+"))
         }
 
-        // ---------------- Liquid glass
-        root.addView(section(ctx, "Жидкое стекло"))
-        val glassSwitch = MaterialSwitch(ctx).apply {
-            text = "Эффект жидкого стекла"
-            textSize = 14f
-            isChecked = ThemeManager.glassOn(ctx)
-            setOnCheckedChangeListener { _, checked ->
-                prefs.edit().putBoolean(ThemeManager.KEY_GLASS_ON, checked).apply()
-                dialog.dismiss()
-                activity.recreate()
-            }
-        }
-        root.addView(glassSwitch)
-
-        val currentStyle = ThemeManager.glassStyle(ctx)
-        val (styleGroup, _) = segmented(
-            ctx,
-            GlassStyle.looks.map { it.key to it.label },
-            currentStyle,
-            textSize = 13f
-        ) { key ->
-            if (key != ThemeManager.glassStyle(ctx)) {
-                prefs.edit().putString(ThemeManager.KEY_GLASS_STYLE, key).apply()
-                dialog.dismiss()
-                activity.recreate()
-            }
-        }
-        root.addView(styleGroup, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { topMargin = dp(ctx, 10) })
-        root.addView(hint(ctx, GlassStyle.byKey(currentStyle).let { "${it.label}: ${it.hint}" }))
-        if (!ThemeManager.glassOn(ctx)) {
-            root.addView(hint(ctx, "Эффект выключен — клавиши плоские. Включите переключатель, чтобы вернуть стекло."))
-        }
-
         // ---------------- Wallpaper
         root.addView(section(ctx, "Обои"))
         val currentWp = ThemeManager.wallpaper(ctx)
         val (wpGroup, _) = segmented(
             ctx,
-            BackdropPainter.modes.map { it to BackdropPainter.label(it) },
+            BackdropPainter.modes.filterNot { it == BackdropPainter.PHOTO }.map { it to BackdropPainter.label(it) },
             currentWp,
             textSize = 13f
         ) { mode ->
-            if (mode == BackdropPainter.PHOTO) {
-                val hasPhoto = ThemeManager.wallpaperUri(ctx) != null
-                when {
-                    !hasPhoto -> {
-                        dialog.dismiss()
-                        activity.openWallpaperPicker()
-                    }
-                    ThemeManager.wallpaper(ctx) != BackdropPainter.PHOTO -> {
-                        prefs.edit().putString(ThemeManager.KEY_WALLPAPER, BackdropPainter.PHOTO).apply()
-                        dialog.dismiss()
-                        activity.recreate()
-                    }
-                    // Already using the photo: keep the sheet open, the button below replaces it.
-                }
-            } else if (mode != ThemeManager.wallpaper(ctx)) {
+            if (mode != ThemeManager.wallpaper(ctx)) {
                 prefs.edit().putString(ThemeManager.KEY_WALLPAPER, mode).apply()
                 dialog.dismiss()
                 activity.recreate()
@@ -193,7 +155,7 @@ object SettingsSheet {
         val pickPhoto = MaterialButton(
             ctx, null, com.google.android.material.R.attr.materialButtonOutlinedStyle
         ).apply {
-            text = "Выбрать фото из галереи"
+            text = if (currentWp == BackdropPainter.PHOTO) "Заменить фото" else "Выбрать фото из галереи"
             textSize = 13.5f
             isAllCaps = false
             minWidth = 0
@@ -208,11 +170,24 @@ object SettingsSheet {
         root.addView(pickPhoto, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, dp(ctx, 46)
         ).apply { topMargin = dp(ctx, 10) })
+        if (currentWp != BackdropPainter.PHOTO && ThemeManager.wallpaperUri(ctx) != null) {
+            root.addView(MaterialButton(ctx,null,com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                text = "Вернуть выбранное фото"
+                isAllCaps = false
+                setOnClickListener {
+                    prefs.edit().putString(ThemeManager.KEY_WALLPAPER,BackdropPainter.PHOTO).apply()
+                    dialog.dismiss()
+                    activity.recreate()
+                }
+            })
+        }
         val wpHint = when {
             currentWp == BackdropPainter.PHOTO && ThemeManager.wallpaperUri(ctx) != null ->
                 "Фото установлено. Выберите другое в галерее."
             currentWp == BackdropPainter.PHOTO ->
                 "Фото ещё не выбрано — откройте галерею."
+            currentWp == BackdropPainter.COAST -> "Мост на закате. Через стекло видны тросы и отражения на воде."
+            currentWp == BackdropPainter.WAVES -> "Волны света с преломлением на краях клавиш."
             currentWp == BackdropPainter.SOLID ->
                 "Сплошной цвет подстраивается под тему и акцент."
             currentWp == BackdropPainter.SPOTS ->
@@ -227,6 +202,7 @@ object SettingsSheet {
         root.addView(section(ctx, "Шрифт"))
         val fontGroup = MaterialButtonToggleGroup(ctx).apply {
             isSingleSelection = true
+            isSelectionRequired = true
         }
         val fontIds = LinkedHashMap<String, Int>()
         for (opt in ThemeManager.fonts) {
@@ -271,7 +247,7 @@ object SettingsSheet {
         }
         root.addView(fontScroll)
         val fontLabel = ThemeManager.fonts.firstOrNull { it.key == currentFont }?.label ?: currentFont
-        root.addView(hint(ctx, "Выбран: $fontLabel · 7 шрифтов, включая точечный Doto в духе Nothing"))
+        root.addView(hint(ctx, fontLabel))
 
         // ---------------- Haptics
         root.addView(section(ctx, "Отклик"))
@@ -281,15 +257,139 @@ object SettingsSheet {
             isChecked = ThemeManager.haptics(ctx)
             setOnCheckedChangeListener { _, checked ->
                 prefs.edit().putBoolean(ThemeManager.KEY_HAPTICS, checked).apply()
+                ctx.refreshKeys()
             }
         }
-        root.addView(hapticsSwitch)
+        root.addView(hapticsSwitch,LinearLayout.LayoutParams(-1,-2))
 
+        root.addView(MaterialSwitch(ctx).apply {
+            text = "Анимация клавиш"
+            textSize = 14f
+            isChecked = prefs.getBoolean("motion",true)
+            setOnCheckedChangeListener { _, checked ->
+                prefs.edit().putBoolean("motion",checked).apply()
+                activity.refreshKeys()
+            }
+        },LinearLayout.LayoutParams(-1,-2))
+        root.addView(section(ctx,"Вычисления"))
+        root.addView(MaterialSwitch(ctx).apply {
+            text = "Сохранять историю"
+            textSize = 14f
+            isChecked = prefs.getBoolean("history_on",true)
+            setOnCheckedChangeListener { _, checked ->
+                prefs.edit().putBoolean("history_on",checked).apply()
+            }
+        },LinearLayout.LayoutParams(-1,-2))
+        root.addView(hint(ctx,"После отключения новые расчёты не попадут в историю. Предыдущий ответ останется в Ans."))
+        root.addView(section(ctx,"Быстрые действия"))
+        root.addView(hint(ctx,"Коснитесь результата, чтобы скопировать число, или удерживайте его для просмотра всех цифр. Удержание формулы копирует выражение."))
+        root.addView(hint(ctx,"В научном режиме кнопка RAD / DEG переключает радианы и градусы. Кнопка 2nd открывает второй набор функций."))
+        root.addView(hint(ctx,"При сложении и вычитании процент берётся от текущей суммы. Например, 200 − 15% = 170."))
         // ---------------- About
         root.addView(section(ctx, "О приложении"))
-        root.addView(hint(ctx, "Pixel Calculator · v1.1 · Kotlin · Liquid Glass 2.0 (QWEA0)"))
+        root.addView(hint(ctx, "Pixel Calculator · 2.0"))
 
         return scroll
+    }
+
+    /** Small separate sheet keeps the top rows of real glass keys visible during tuning. */
+    private fun glassEditor(ctx: MainActivity) {
+        val prefs = ThemeManager.prefs(ctx)
+        val dialog = BottomSheetDialog(ctx)
+        val root = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(ctx,22),dp(ctx,14),dp(ctx,22),dp(ctx,22))
+        }
+        val enable = MaterialSwitch(ctx).apply {
+            text = "Жидкое стекло"
+            textSize = 20f
+            isChecked = ThemeManager.glassOn(ctx)
+            setOnCheckedChangeListener { _, on ->
+                prefs.edit().putBoolean(ThemeManager.KEY_GLASS_ON,on).apply()
+                ctx.refreshKeys(true)
+            }
+        }
+        root.addView(enable, LinearLayout.LayoutParams(-1,dp(ctx,50)))
+        fun activate() { enable.isChecked = true }
+        val look = GlassStyle.byKey(ThemeManager.glassStyle(ctx))
+        val info = hint(ctx, look.hint)
+        val (group,_) = segmented(ctx,GlassStyle.looks.map { it.key to it.label },look.key,14f) { key ->
+            prefs.edit().putString(ThemeManager.KEY_GLASS_STYLE,key).apply()
+            info.text = GlassStyle.byKey(key).hint
+            activate()
+            ctx.refreshKeys(true)
+        }
+        root.addView(group,LinearLayout.LayoutParams(-1,-2))
+        root.addView(info)
+        fun slider(key: String, name: String, limit: Int): SeekBar {
+            val text = section(ctx,"").apply { setPadding(0,dp(ctx,11),0,0) }
+            root.addView(text)
+            val bar = SeekBar(ctx).apply {
+                contentDescription = name
+                max = limit
+                progress = prefs.getInt(key,100)
+                text.text = "$name   $progress %"
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onStartTrackingTouch(bar: SeekBar) {}
+                    override fun onProgressChanged(bar: SeekBar, value: Int, user: Boolean) {
+                        text.text = "$name   $value %"
+                        if (user && !bar.isPressed) onStopTrackingTouch(bar)
+                    }
+                    override fun onStopTrackingTouch(bar: SeekBar) {
+                        prefs.edit().putInt(key,bar.progress).apply()
+                        activate()
+                        ctx.refreshKeys(true)
+                    }
+                })
+            }
+            root.addView(bar,LinearLayout.LayoutParams(-1,dp(ctx,40)))
+            return bar
+        }
+        val refraction = slider("refraction","Преломление",160)
+        val blur = slider("blur","Размытие",180)
+        val spectrum = MaterialSwitch(ctx).apply {
+            text = "Цветной край"
+            isChecked = prefs.getBoolean("rainbow",true)
+            setOnCheckedChangeListener { _, checked ->
+                prefs.edit().putBoolean("rainbow",checked).apply()
+                activate()
+                ctx.refreshKeys(true)
+            }
+        }
+        if (Build.VERSION.SDK_INT >= 33) root.addView(spectrum, LinearLayout.LayoutParams(-1,-2))
+        else {
+            refraction.isEnabled = false
+            root.addView(hint(ctx,"На Android 8–12 доступны тонировка, размытие и блики. Для преломления нужен Android 13 или новее."))
+        }
+        val controls = LinearLayout(ctx)
+        controls.addView(MaterialButton(ctx,null,com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text = "Сбросить"
+            isAllCaps = false
+            setOnClickListener {
+                prefs.edit().putInt("refraction",100).putInt("blur",100).putBoolean("rainbow",true).apply()
+                refraction.progress = 100
+                blur.progress = 100
+                spectrum.isChecked = true
+                group.check(group.getChildAt(0).id)
+                activate()
+                ctx.refreshKeys(true)
+            }
+        },LinearLayout.LayoutParams(0,dp(ctx,54),1f))
+        controls.addView(View(ctx),LinearLayout.LayoutParams(dp(ctx,10),1))
+        controls.addView(MaterialButton(ctx).apply {
+            text = "Готово"
+            isAllCaps = false
+            setOnClickListener { dialog.dismiss() }
+        },LinearLayout.LayoutParams(0,dp(ctx,54),1f))
+        root.addView(controls, LinearLayout.LayoutParams(-1,-2))
+        val scroll = NestedScrollView(ctx).apply { addView(root,FrameLayout.LayoutParams(-1,-2)) }
+        dialog.setContentView(scroll)
+        dialog.setOnShowListener {
+            dialog.behavior.skipCollapsed = true
+            dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+            dialog.window?.setDimAmount(.04f)
+        }
+        dialog.show()
     }
 
     /** Builds a row of equal-width single-choice buttons. */
@@ -303,6 +403,7 @@ object SettingsSheet {
         val labelSize = textSize
         val group = MaterialButtonToggleGroup(ctx).apply {
             isSingleSelection = true
+            isSelectionRequired = true
         }
         val ids = LinkedHashMap<String, Int>()
         for ((index, option) in options.withIndex()) {
@@ -315,6 +416,8 @@ object SettingsSheet {
                 this.id = id
                 text = label
                 this.textSize = labelSize
+                maxLines = 1
+                androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(this, 9, labelSize.toInt(), 1, android.util.TypedValue.COMPLEX_UNIT_SP)
                 isAllCaps = false
                 minWidth = 0
                 minimumWidth = 0

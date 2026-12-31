@@ -1,75 +1,26 @@
 package com.sanya.pixelcalc
 
-import com.example.liquidglass.GlassMaterial
+import android.content.Context
 
-/**
- * Visual presets for the liquid glass keys.
- *
- * [tintScale] multiplies the per-key tint strength stored in the layout code, so the
- * "water" preset stays mostly clear, "frost" keeps the classic milky look and "lens"
- * pushes the refractive rim.
- */
+/** Physical dimensions are in dp, independent of resolution. */
 object GlassStyle {
-
     data class Look(
-        val key: String,
-        val label: String,
-        val hint: String,
-        val material: GlassMaterial,
-        val blurAmount: Float,
-        val saturation: Float,
-        val refractionHeightDp: Float,
-        val bevelWidthDp: Float,
-        val dispersionStrength: Float,
-        val falloff: Float,
-        val tintScale: Float,
-        val clear: Boolean
+        val key: String, val label: String, val hint: String,
+        val blur: Float, val bevel: Float, val offset: Float,
+        val dispersion: Float, val tint: Float, val shine: Float
     )
-
     val looks = listOf(
-        Look(
-            key = "water",
-            label = "Вода",
-            hint = "прозрачное, лёгкое размытие, видны обои",
-            material = GlassMaterial.CLEAR,
-            blurAmount = 0.022f,
-            saturation = 116f,
-            refractionHeightDp = 12f,
-            bevelWidthDp = 14f,
-            dispersionStrength = 0.10f,
-            falloff = 2.2f,
-            tintScale = 0.46f,
-            clear = true
-        ),
-        Look(
-            key = "frost",
-            label = "Мороз",
-            hint = "матовое, сильное размытие",
-            material = GlassMaterial.REGULAR,
-            blurAmount = 0.18f,
-            saturation = 150f,
-            refractionHeightDp = 10f,
-            bevelWidthDp = 18f,
-            dispersionStrength = 0.06f,
-            falloff = 2.2f,
-            tintScale = 1.0f,
-            clear = false
-        ),
-        Look(
-            key = "lens",
-            label = "Линза",
-            hint = "сильное преломление и спектр по краям",
-            material = GlassMaterial.CLEAR,
-            blurAmount = 0.08f,
-            saturation = 148f,
-            refractionHeightDp = 58f,
-            bevelWidthDp = 38f,
-            dispersionStrength = 0.7f,
-            falloff = 1.05f,
-            tintScale = 0.56f,
-            clear = true
-        )
+        Look("water", "Вода", "Чистое стекло с мягкими бликами", 2.35f, 18f, 31f, .026f, .105f, 1f),
+        Look("frost", "Мороз", "Матовое стекло с мягким рассеянием", 9f, 16f, 17f, .014f, .29f, .86f),
+        Look("lens", "Линза", "Глубокая фаска с цветным краем", 1.55f, 21f, 38f, .047f, .064f, 1.04f)
     )
-
-    fun byKey(key: String?): Look = looks.firstOrNull { it.key == key } ?: looks[0]
+    fun byKey(key: String?) = looks.firstOrNull { it.key == key } ?: looks.first()
+    fun active(ctx: Context): Look {
+        val prefs = ThemeManager.prefs(ctx)
+        val base = byKey(ThemeManager.glassStyle(ctx))
+        val strength = prefs.getInt("refraction", 100).coerceIn(0, 160) / 100f
+        val blur = prefs.getInt("blur", 100).coerceIn(0, 180) / 100f
+        return base.copy(offset = base.offset * strength, blur = base.blur * blur,
+            dispersion = if (prefs.getBoolean("rainbow", true)) base.dispersion else 0f)
+    }
 }

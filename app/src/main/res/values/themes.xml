@@ -14,7 +14,6 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
         <item name="android:enforceStatusBarContrast" tools:targetApi="29">false</item>
         <item name="android:enforceNavigationBarContrast" tools:targetApi="29">false</item>
     </style>
@@ -92,10 +91,4 @@
         <item name="colorOnSecondaryContainer">@color/a_mono_on_c</item>
     </style>
 
-    <style name="ShapeAppearance.PixelCalc.Key" parent="ShapeAppearance.Material3.Corner.Full" />
-
-    <style name="Widget.PixelCalc.Sheet" parent="Widget.Material3.BottomSheet.Modal">
-        <item name="backgroundTint">@color/surface_container</item>
-        <item name="shapeAppearance">@style/ShapeAppearance.Material3.Corner.ExtraLarge</item>
-    </style>
 </resources>

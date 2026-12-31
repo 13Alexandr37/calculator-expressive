@@ -27,14 +27,6 @@ object ThemeManager {
 
     val accents = listOf("blue", "orange", "green", "purple", "pink", "red", "yellow", "mono")
 
-    data class GlassPreset(val key: String, val label: String, val description: String)
-
-    val glassPresets = listOf(
-        GlassPreset("water", "Вода", "прозрачное, лёгкое размытие"),
-        GlassPreset("frost", "Мороз", "матовое, сильное размытие"),
-        GlassPreset("lens", "Линза", "сильное преломление по краям")
-    )
-
     data class FontOption(val key: String, val label: String, val res: Int)
 
     val fonts = listOf(
@@ -56,11 +48,11 @@ object ThemeManager {
     fun glassOn(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_GLASS_ON, true)
     fun glassStyle(ctx: Context): String {
         val value = prefs(ctx).getString(KEY_GLASS_STYLE, "water") ?: "water"
-        return if (glassPresets.any { it.key == value }) value else "water"
+        return if (GlassStyle.looks.any { it.key == value }) value else "water"
     }
     fun wallpaper(ctx: Context): String {
-        val value = prefs(ctx).getString(KEY_WALLPAPER, "solid") ?: "solid"
-        return if (value in listOf("solid", "spots", "gradient", "photo")) value else "solid"
+        val value = prefs(ctx).getString(KEY_WALLPAPER, BackdropPainter.COAST) ?: BackdropPainter.COAST
+        return if (value in BackdropPainter.modes) value else "solid"
     }
     fun wallpaperUri(ctx: Context): String? = prefs(ctx).getString(KEY_WALLPAPER_URI, null)
     fun font(ctx: Context): String {
